@@ -119,6 +119,14 @@ function analyze(n){
  return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,direction,impact};
 }
 const cardCache=new Map();
+function publishedTimestamp(value){
+ if(!value)return null;
+ const raw=String(value).trim();
+ const hasZone=/(?:Z|[+-]\\d{2}:?\\d{2}|\\b(?:GMT|UTC|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\\b)\\s*$/i.test(raw);
+ if(!hasZone)return null;
+ const ts=Date.parse(raw);
+ return Number.isFinite(ts)?ts:null;
+}
 function render(){
  const q=$('search').value.trim().toLowerCase(),cat=$('category').value;
  const rows=items.filter(n=>(market==='all'||n.type===market)&&(cat==='all'||n.category===cat)&&(!q||(n.title+' '+n.description+' '+n.symbols.join(' ')+' '+n.related.map(x=>x.symbol).join(' ')).toLowerCase().includes(q)));
@@ -136,7 +144,7 @@ function render(){
   tag(n.topic);tag(n.source);if(n.hot)tag('高关注','tag hot');
   if(n.symbols.length)tag('直接提及：'+n.symbols.slice(0,5).join(' · '));
   if(n.related.length)tag('关联：'+n.related.slice(0,6).map(x=>x.symbol).join(' · '));
-  const dt=document.createElement('span');dt.className='tag';dt.textContent=n.date?new Date(n.date).toLocaleString('zh-CN',{hour12:false}):'时间未知';meta.append(dt);
+  const ts=publishedTimestamp(n.date);const dt=document.createElement('span');dt.className='tag';dt.textContent=ts!==null?'发布时间（美东）：'+new Date(ts).toLocaleString('zh-CN',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}):'发布时间：时间待核实';meta.append(dt);
   const a=document.createElement('a');a.href=n.link||'#';a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title||'未命名新闻';
   const p=document.createElement('p');p.className='desc';p.textContent=n.description.slice(0,320)+(n.description.length>320?'…':'');
   const insight=document.createElement('p');insight.className='desc';
@@ -160,7 +168,7 @@ async function load(){
   }));
   const good=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value),failed=results.filter(x=>x.status==='rejected').length;
   if(good.length){
-   const seen=new Set();items=good.filter(x=>{const k=(x.link||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(analyze).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+   const seen=new Set();items=good.filter(x=>{const k=(x.link||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(analyze).sort((a,b)=>(publishedTimestamp(b.date)||0)-(publishedTimestamp(a.date)||0));
    render();
   }
   $('status').textContent=good.length?'已获取 '+items.length+' 条新闻'+(failed?' · '+failed+' 个来源暂不可用':' · 全部来源连接成功'):(items.length?'本轮新闻源暂不可用，保留上次内容':'新闻源暂不可用');
