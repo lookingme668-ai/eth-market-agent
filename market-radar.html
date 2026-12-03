@@ -36,7 +36,7 @@
   <h2>覆盖范围</h2>
   <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
   <div class="sideblock"><b>加密资产</b><p>BTC、ETH、SOL、XRP、ZEC、ALGO，以及 ETF、资金流、协议升级、DeFi、稳定币和链上安全。</p></div>
-  <div class="sideblock"><b>宏观与政策</b><p>美国CPI、PCE通胀、非农就业、失业率、GDP、零售销售、ISM制造业/服务业PMI、美联储利率决议及政策讲话。</p></div>
+  <div class="sideblock"><b>宏观与政策</b><p>美国CPI、PCE通胀、非农就业、失业率、GDP、零售销售、ISM制造业/服务业PMI、美联储利率决议及政策讲话。 同时跟踪AI辅助密码学研究、RSA/椭圆曲线及后量子加密安全动态。</p></div>
   <div class="sideblock"><b>宏观数据解读</b><p>比较实际值与市场预期，并结合前值、修正值及数据分项，提示对美联储政策、美元、美债收益率、纳指、黄金与BTC的可能影响。单项数据不直接等同于买卖信号。</p></div>
   <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
  </aside>
@@ -52,6 +52,7 @@ const feeds=[
  {name:'路透社·市场',url:'https://news.google.com/rss/search?q=site%3Areuters.com%2Fmarkets+OR+site%3Areuters.com%2Fbusiness&hl=en-US&gl=US&ceid=US:en',market:'stock'},
  {name:'SEC官方公告',url:'https://www.sec.gov/rss/news/press.xml',market:'stock'},
  {name:'美国经济数据',url:'https://news.google.com/rss/search?q=(US+CPI+OR+PCE+inflation+OR+US+jobs+report+OR+nonfarm+payrolls+OR+unemployment+OR+US+GDP+OR+retail+sales+OR+ISM+PMI+OR+FOMC+OR+Federal+Reserve)+when%3A7d&hl=en-US&gl=US&ceid=US:en',market:'macro'},
+ {name:'AI与密码学安全',url:'https://news.google.com/rss/search?q=(OpenAI+OR+Anthropic+OR+AI)+ (cryptography+OR+encryption+OR+RSA-2048+OR+post-quantum+OR+quantum+security)+when%3A7d&hl=en-US&gl=US&ceid=US:en',market:'stock'},
  {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/',market:'crypto'},
  {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'},
  {name:'The Block',url:'https://www.theblock.co/rss.xml',market:'crypto'},
@@ -63,7 +64,7 @@ const rules=[
  {id:'earnings',name:'财报与业绩',words:['earnings','revenue','quarterly results','profit','guidance','forecast','ipo','initial public offering'],hot:2},
  {id:'ai',name:'AI 与半导体',words:['artificial intelligence',' ai ','chip','semiconductor','gpu','nvidia','amd','arm holdings','data center','datacenter'],hot:2},
  {id:'regulation',name:'监管与政策',words:['sec ','sec.','regulation','regulatory','lawsuit','legislation','congress','treasury','ban','approved','approval'],hot:2},
- {id:'security',name:'安全与量子',words:['quantum','post-quantum','hack','exploit','breach','stolen','vulnerability','cybersecurity'],hot:1},
+ {id:'security',name:'安全与量子',words:['quantum','post-quantum','hack','exploit','breach','stolen','vulnerability','cybersecurity','cryptography','encryption','rsa-2048','rsa 2048','elliptic curve','lattice cryptography','密码学','加密算法','加密安全','后量子','量子计算','rsa-2048','anthropic','openai'],hot:2},
  {id:'macro',name:'宏观经济',words:['federal reserve','fed ','interest rate','inflation','cpi','pce','jobs report','unemployment','bond yield','tariff'],hot:2},
  {id:'crypto',name:'加密生态',words:['bitcoin','btc','ethereum','ether','crypto','blockchain','stablecoin','etf','defi','token','solana','zcash','algorand'],hot:1}
 ];
