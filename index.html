@@ -358,6 +358,26 @@ canvas{height:280px}
   .indicator-panel{padding:13px}
 }
 
+
+/* ===== 加密新闻雷达 ===== */
+.news-radar{margin:0 0 24px;border:1px solid rgba(141,181,255,.30)}
+.news-radar-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.news-radar-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.news-radar-tools input,.news-radar-tools select{background:#0b1527;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}
+.news-radar-tools input{width:190px}
+.news-radar-status{font-size:12px;color:var(--muted);margin:8px 0 12px}
+.news-radar-list{display:grid;gap:10px}
+.news-item{padding:13px;border:1px solid rgba(145,169,205,.18);border-radius:11px;background:rgba(6,13,25,.38);min-width:0}
+.news-item-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.news-tag{font-size:11px;padding:3px 7px;border-radius:999px;background:#263957;color:#cfe0ff}
+.news-tag.high{background:rgba(242,195,111,.14);color:#f2c36f}
+.news-item a{color:#eaf2ff;text-decoration:none;font-weight:700;line-height:1.55}
+.news-item a:hover{text-decoration:underline}
+.news-item p{font-size:12px;line-height:1.65;color:#aebbd0;margin:7px 0 0;white-space:pre-line}
+.news-empty{padding:18px;border:1px dashed rgba(145,169,205,.25);border-radius:10px;color:var(--muted);font-size:13px}
+.news-disclaimer{font-size:11px;color:var(--muted);line-height:1.7;margin-top:12px}
+@media(max-width:600px){.news-radar-tools{width:100%}.news-radar-tools input{flex:1;width:100%}.news-radar-tools select{flex:1}}
+
 </style>
 </head>
 <body>
@@ -370,6 +390,31 @@ canvas{height:280px}
       <button id="refresh">立即刷新</button>
     </div>
   </div>
+
+
+  <section class="card news-radar" id="newsRadar">
+    <div class="news-radar-head">
+      <div>
+        <h2 class="section" style="margin-bottom:4px">AI 加密新闻雷达 · 规则分析版</h2>
+        <div class="small">监控重大行业新闻，自动识别主题、关联币种与潜在影响</div>
+      </div>
+      <div class="news-radar-tools">
+        <input id="newsSearch" type="search" placeholder="搜索新闻或币种…" aria-label="搜索新闻或币种">
+        <select id="newsFilter" aria-label="新闻分类">
+          <option value="all">全部主题</option>
+          <option value="quantum">量子安全</option>
+          <option value="ai">AI 与算力</option>
+          <option value="regulation">监管政策</option>
+          <option value="security">安全事件</option>
+          <option value="defi">DeFi 与生态</option>
+        </select>
+        <button type="button" id="newsRefresh">刷新新闻</button>
+      </div>
+    </div>
+    <div class="news-radar-status" id="newsStatus" aria-live="polite">等待加载新闻…</div>
+    <div class="news-radar-list" id="newsList"><div class="news-empty">正在读取公开新闻源。此模块不会自动下单。</div></div>
+    <div class="news-disclaimer">分析方式：浏览器本地关键词规则，不调用付费 AI 模型。新闻源通过公开 RSS 转换服务读取，可能受到第三方限流或跨域限制；无法加载时可稍后重试。币种关联仅代表主题相关性，不代表确定利好或买入建议。</div>
+  </section>
 
   <section class="grid">
     <div class="card"><div class="k">ETH 现价（USD）</div><div class="v" id="price">—</div><div class="small" id="updated">等待数据</div></div>
@@ -1952,4 +1997,76 @@ $('refresh').addEventListener('click',refresh);
 applyAssetUI();
 refresh();setInterval(refresh,30000);
 </script>
+
+<script>
+(function(){
+  const feeds=[
+    {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/'},
+    {name:'Cointelegraph',url:'https://cointelegraph.com/rss'}
+  ];
+  const topics=[
+    {id:'quantum',name:'量子安全',words:['quantum','post-quantum','post quantum','quantum-resistant','quantum resistant','falcon','zk-snark'],coins:['ALGO','QRL','BTC','ETH','ZEC']},
+    {id:'ai',name:'AI 与算力',words:['artificial intelligence',' ai ',' ai,','ai agent','gpu','compute','machine learning','depin'],coins:['TAO','RENDER','FET','NEAR','AKT']},
+    {id:'regulation',name:'监管政策',words:['sec ','sec.','regulation','regulatory','lawsuit','etf','legislation','congress','treasury'],coins:['BTC','ETH','XRP','SOL']},
+    {id:'security',name:'安全事件',words:['hack','exploit','breach','stolen','vulnerability','attack','security incident'],coins:['ETH','BTC','SOL','BNB']},
+    {id:'defi',name:'DeFi 与生态',words:['defi','stablecoin','staking','layer 2','layer-2','tokenization','rwa','protocol upgrade'],coins:['ETH','SOL','LINK','AAVE','ONDO']}
+  ];
+  let allNews=[];
+  const el=id=>document.getElementById(id);
+  const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
+  function classify(item){
+    const text=(' '+clean(item.title)+' '+clean(item.description)+' ').toLowerCase();
+    const found=topics.map(t=>({...t,score:t.words.reduce((n,w)=>n+(text.includes(w)?1:0),0)})).filter(t=>t.score>0).sort((a,b)=>b.score-a.score);
+    const direct=topics.flatMap(t=>t.coins.map(c=>({coin:c,hit:text.includes(c.toLowerCase())||text.includes(({ALGO:'algorand',ZEC:'zcash',TAO:'bittensor',FET:'fetch.ai',RENDER:'render network',QRL:'quantum resistant ledger'}[c]||'§').toLowerCase())}))).filter(x=>x.hit).map(x=>x.coin);
+    const related=[...new Set([...direct,...(found[0]?.coins||[])])].slice(0,6);
+    return {topic:found[0]?.name||'行业动态',topicId:found[0]?.id||'other',score:found.reduce((n,t)=>n+t.score,0),coins:related};
+  }
+  function render(){
+    const q=(el('newsSearch')?.value||'').trim().toLowerCase();
+    const filter=el('newsFilter')?.value||'all';
+    const list=allNews.filter(n=>(filter==='all'||n.topicId===filter)&&(!q||(n.title+' '+n.description+' '+n.coins.join(' ')).toLowerCase().includes(q)));
+    const target=el('newsList');
+    target.replaceChildren();
+    if(!list.length){const empty=document.createElement('div');empty.className='news-empty';empty.textContent=allNews.length?'没有符合条件的新闻。':'暂时没有可显示的新闻，请稍后刷新。';target.append(empty);return;}
+    list.slice(0,30).forEach(n=>{
+      const card=document.createElement('article');card.className='news-item';
+      const top=document.createElement('div');top.className='news-item-top';
+      const tag=document.createElement('span');tag.className='news-tag'+(n.score>=2?' high':'');tag.textContent=n.topic;top.append(tag);
+      const source=document.createElement('span');source.className='news-tag';source.textContent=n.source;top.append(source);
+      if(n.coins.length){const coins=document.createElement('span');coins.className='news-tag';coins.textContent='关联：'+n.coins.join(' · ');top.append(coins);}
+      const time=document.createElement('span');time.className='news-tag';time.textContent=n.date?new Date(n.date).toLocaleString():'时间未知';top.append(time);
+      const a=document.createElement('a');a.href=n.link||'#';a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title||'未命名新闻';
+      const p=document.createElement('p');p.textContent=n.description.slice(0,360)+(n.description.length>360?'…':'');
+      card.append(top,a,p);target.append(card);
+    });
+  }
+  async function load(){
+    const button=el('newsRefresh');if(button)button.disabled=true;
+    el('newsStatus').textContent='正在从公开 RSS 新闻源获取最新内容…';
+    const tasks=feeds.map(async feed=>{
+      const endpoint='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(feed.url);
+      const response=await fetch(endpoint,{cache:'no-store'});
+      if(!response.ok)throw new Error(feed.name+' HTTP '+response.status);
+      const data=await response.json();
+      if(data.status!=='ok'||!Array.isArray(data.items))throw new Error(feed.name+' RSS不可用');
+      return data.items.map(item=>({title:clean(item.title),description:clean(item.description||item.content),link:item.link,date:item.pubDate,source:feed.name}));
+    });
+    const results=await Promise.allSettled(tasks);
+    const merged=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value);
+    const failed=results.filter(x=>x.status==='rejected').length;
+    const seen=new Set();
+    allNews=merged.filter(n=>{const k=(n.link||n.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(n=>({...n,...classify(n)})).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+    el('newsStatus').textContent=allNews.length
+      ? '已获取 '+allNews.length+' 条新闻'+(failed?'；'+failed+' 个新闻源暂不可用':'')+' · '+new Date().toLocaleTimeString()
+      : '新闻源暂时无法访问，可能是第三方限流或网络跨域限制。请稍后重试。';
+    render();
+    if(button)button.disabled=false;
+  }
+  el('newsRefresh')?.addEventListener('click',load);
+  el('newsSearch')?.addEventListener('input',render);
+  el('newsFilter')?.addEventListener('change',render);
+  load();
+})();
+</script>
+
 </body></html>
