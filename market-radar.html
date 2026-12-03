@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>股票与加密市场雷达</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111d30;--panel2:#0d1829;--line:#263750;--text:#e8eef8;--muted:#9aabc2;--blue:#83b7ff;--gold:#f0c36e;--green:#64d6a2;--red:#ff8e8e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172a45 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--blue);font-weight:800}.title{font-size:clamp(27px,4vw,40px);letter-spacing:-.04em;margin:5px 0}.sub{color:var(--muted);max-width:720px}.actions{display:flex;gap:9px;flex-wrap:wrap}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #42618a;border-radius:10px;background:#1c3556;color:#fff;padding:10px 15px;font-weight:700}button:disabled{opacity:.55;cursor:wait}.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.statusbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:24px 0 16px;padding:12px 15px;border:1px solid var(--line);border-radius:13px;background:#0d192a;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--gold);display:inline-block;margin-right:7px}.dot.ok{background:var(--green)}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.metric,.panel{background:linear-gradient(145deg,rgba(20,35,56,.96),rgba(13,24,41,.96));border:1px solid var(--line);border-radius:15px}.metric{padding:15px}.metric small{display:block;color:var(--muted)}.metric strong{display:block;font-size:24px;margin-top:5px}.controls{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}.controls input{flex:1;min-width:220px}.controls input,.controls select{background:#0d192a;border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:transparent;border-color:var(--line);color:var(--muted)}.tabs button.active{background:#23446d;border-color:#5688c3;color:white}.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:15px;align-items:start}.panel{padding:17px}.panel h2{font-size:17px;margin:0 0 12px}.newslist{display:grid;gap:11px}.item{padding:15px;border:1px solid rgba(135,164,205,.2);border-radius:12px;background:rgba(5,13,25,.35)}.meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:7px}.tag{font-size:11px;padding:3px 8px;border-radius:99px;background:#233650;color:#cfe0fa}.tag.hot{background:#493a22;color:#ffdb91}.tag.stock{background:#193c37;color:#a8f0d1}.tag.crypto{background:#29355c;color:#c2d0ff}.item a{font-size:16px;line-height:1.5;font-weight:750;color:#edf4ff;text-decoration:none}.item a:hover{color:var(--blue);text-decoration:underline}.desc{font-size:13px;color:#aebbd0;margin:7px 0 0;line-height:1.65}.sideblock{padding:12px 0;border-bottom:1px solid var(--line)}.sideblock:last-child{border:0}.sideblock b{display:block;margin-bottom:4px}.sideblock p{font-size:12px;color:var(--muted);margin:0}.empty{padding:26px 14px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.foot{font-size:11px;color:#8294ad;margin-top:15px;line-height:1.7}.back{color:var(--blue);text-decoration:none;font-size:13px}.back:hover{text-decoration:underline}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}}@media(max-width:520px){.wrap{padding:20px 13px 40px}.metrics{grid-template-columns:1fr 1fr}.metric strong{font-size:20px}.side{display:block}.controls input{min-width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div><div class="eyebrow">MARKET INTELLIGENCE · STOCKS & DIGITAL ASSETS</div><h1 class="title">股票与加密市场雷达</h1><div class="sub">把美股、加密资产与宏观政策新闻放在同一个视图中。先看来源，再看事件，最后观察市场是否确认。</div></div>
+ <div class="actions"><a class="back" href="./">← 返回 ETH/BTC 行情分析台</a><button id="refresh">刷新新闻</button></div>
+</header>
+<div class="statusbar"><span><i class="dot" id="dot"></i><span id="status">正在连接公开新闻源…</span></span><span id="updated"></span></div>
+<section class="metrics">
+ <div class="metric"><small>当前收录新闻</small><strong id="count">—</strong></div>
+ <div class="metric"><small>高关注事件</small><strong id="high">—</strong></div>
+ <div class="metric"><small>新闻来源</small><strong id="sources">—</strong></div>
+</section>
+<div class="controls">
+ <div class="tabs" role="group" aria-label="市场类别"><button class="active" data-market="all">全部市场</button><button data-market="stock">美股</button><button data-market="crypto">加密资产</button><button data-market="macro">宏观政策</button></div>
+ <input id="search" type="search" placeholder="搜索公司、代码、币种或关键词…">
+ <select id="category"><option value="all">全部事件</option><option value="earnings">财报与业绩</option><option value="ai">AI 与半导体</option><option value="regulation">监管与政策</option><option value="crypto">加密生态</option><option value="security">安全与量子</option><option value="macro">宏观经济</option></select>
+</div>
+<div class="layout">
+ <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。高关注标签由本地关键词规则评估，不代表确定的价格方向或投资建议。</div></main>
+ <aside class="panel side">
+  <h2>覆盖范围</h2>
+  <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
+  <div class="sideblock"><b>加密资产</b><p>BTC、ETH、SOL、XRP、ZEC、ALGO，以及 ETF、资金流、协议升级、DeFi、稳定币和链上安全。</p></div>
+  <div class="sideblock"><b>宏观与政策</b><p>美联储、利率、通胀、就业、SEC、国会立法与全球监管政策。</p></div>
+  <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
+ </aside>
+</div>
+<div class="foot">数据来源为公开 RSS 新闻源，经第三方 RSS 转换服务读取。免费服务可能限流或暂时不可用；本页面不保证实时或完整。当前版本使用本地规则分类，不调用大模型、不自动交易，也不构成投资建议。</div>
+</div>
+<script>
+(function(){
+'use strict';
+const feeds=[
+ {name:'CNBC Markets',url:'https://www.cnbc.com/id/100003114/device/rss/rss.html',market:'stock'},
+ {name:'CNBC Technology',url:'https://www.cnbc.com/id/19854910/device/rss/rss.html',market:'stock'},
+ {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/',market:'crypto'},
+ {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'}
+];
+const $=id=>document.getElementById(id);
+const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&#\d+;/g,' ').replace(/\s+/g,' ').trim();
+const rules=[
+ {id:'earnings',name:'财报与业绩',words:['earnings','revenue','quarterly results','profit','guidance','forecast','ipo','initial public offering'],hot:2},
+ {id:'ai',name:'AI 与半导体',words:['artificial intelligence',' ai ','chip','semiconductor','gpu','nvidia','amd','arm holdings','data center','datacenter'],hot:2},
+ {id:'regulation',name:'监管与政策',words:['sec ','sec.','regulation','regulatory','lawsuit','legislation','congress','treasury','ban','approved','approval'],hot:2},
+ {id:'security',name:'安全与量子',words:['quantum','post-quantum','hack','exploit','breach','stolen','vulnerability','cybersecurity'],hot:1},
+ {id:'macro',name:'宏观经济',words:['federal reserve','fed ','interest rate','inflation','cpi','pce','jobs report','unemployment','bond yield','tariff'],hot:2},
+ {id:'crypto',name:'加密生态',words:['bitcoin','btc','ethereum','ether','crypto','blockchain','stablecoin','etf','defi','token','solana','zcash','algorand'],hot:1}
+];
+const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','GOOGL','GOOG','AMZN','META','AVGO','TSM','PLTR','COIN','MSTR','BTC','ETH','SOL','XRP','ZEC','ALGO','LINK','DOGE'];
+let items=[],market='all';
+function analyze(n){
+ const t=(' '+n.title+' '+n.description+' ').toLowerCase();
+ const found=rules.map(r=>({...r,score:r.words.reduce((v,w)=>v+(t.includes(w)?1:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score);
+ const direct=symbols.filter(s=>new RegExp('(^|[^a-z0-9])'+s.toLowerCase()+'([^a-z0-9]|$)').test(t));
+ const cryptoWords=['bitcoin','btc','ethereum','ether','crypto','blockchain','solana','zcash','algorand','defi','stablecoin'];
+ const isCrypto=n.market==='crypto'||cryptoWords.some(w=>t.includes(w));
+ const macro=found.some(x=>x.id==='macro')&&!isCrypto;
+ const type=macro?'macro':isCrypto?'crypto':'stock';
+ const hot=found.reduce((v,x)=>v+x.score,0)>=2||found.some(x=>x.hot===1);
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct};
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),cat=$('category').value;
+ const rows=items.filter(n=>(market==='all'||n.type===market)&&(cat==='all'||n.category===cat)&&(!q||(n.title+' '+n.description+' '+n.symbols.join(' ')).toLowerCase().includes(q)));
+ $('count').textContent=items.length;$('high').textContent=items.filter(x=>x.hot).length;$('sources').textContent=new Set(items.map(x=>x.source)).size;
+ const box=$('news');box.replaceChildren();
+ if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=items.length?'没有符合条件的新闻。':'暂时没有获取到新闻，请检查网络或稍后重试。';box.append(e);return;}
+ rows.slice(0,50).forEach(n=>{
+  const card=document.createElement('article');card.className='item';
+  const meta=document.createElement('div');meta.className='meta';
+  const tag=(txt,cls='tag')=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;meta.append(s);};
+  tag(n.type==='stock'?'美股':n.type==='crypto'?'加密资产':'宏观政策',n.type==='stock'?'tag stock':n.type==='crypto'?'tag crypto':'tag');
+  tag(n.topic);tag(n.source);if(n.hot)tag('高关注','tag hot');if(n.symbols.length)tag(n.symbols.slice(0,5).join(' · '));
+  const dt=document.createElement('span');dt.className='tag';dt.textContent=n.date?new Date(n.date).toLocaleString():'时间未知';meta.append(dt);
+  const a=document.createElement('a');a.href=n.link||'#';a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title||'未命名新闻';
+  const p=document.createElement('p');p.className='desc';p.textContent=n.description.slice(0,320)+(n.description.length>320?'…':'');
+  card.append(meta,a,p);box.append(card);
+ });
+}
+async function load(){
+ const b=$('refresh');b.disabled=true;$('status').textContent='正在读取公开 RSS 新闻源…';$('dot').className='dot';
+ const results=await Promise.allSettled(feeds.map(async f=>{
+  const u='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f.url);
+  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(f.name+' HTTP '+r.status);
+  const d=await r.json();if(d.status!=='ok'||!Array.isArray(d.items))throw Error(f.name+' feed error');
+  return d.items.map(x=>({title:clean(x.title),description:clean(x.description||x.content),link:x.link,date:x.pubDate,source:f.name,market:f.market}));
+ }));
+ const good=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value),failed=results.filter(x=>x.status==='rejected').length;
+ const seen=new Set();items=good.filter(x=>{const k=(x.link||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(analyze).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+ $('status').textContent=items.length?'已获取 '+items.length+' 条新闻'+(failed?' · '+failed+' 个来源暂不可用':' · 全部来源连接成功'):'新闻源暂不可用';
+ $('dot').className='dot'+(items.length?' ok':'');$('updated').textContent='更新于 '+new Date().toLocaleTimeString();render();b.disabled=false;
+}
+document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;document.querySelectorAll('[data-market]').forEach(x=>x.classList.toggle('active',x===b));render();}));
+$('search').addEventListener('input',render);$('category').addEventListener('change',render);$('refresh').addEventListener('click',load);
+load();
+})();
+</script>
+</body></html>
