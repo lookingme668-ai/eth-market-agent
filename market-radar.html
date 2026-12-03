@@ -112,6 +112,7 @@ function analyze(n){
  const macro=found.some(x=>x.id==='macro')&&!isCrypto;
  const type=macro?'macro':isCrypto?'crypto':'stock';
  const hot=found.reduce((v,x)=>v+x.score,0)>=2||found.some(x=>x.hot===1);
+ const privateEntities=Object.entries(privateCompanyAliases).filter(([name,aliases])=>aliases.some(alias=>t.includes(alias.toLowerCase()))).map(([name])=>name);
  const related=[];
  assetRules.forEach(r=>{if(r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
  const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
