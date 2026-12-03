@@ -101,6 +101,10 @@ const assetRules=[
  {words:['quantum','post-quantum','cryptographic security'],assets:['BTC','ETH','ZEC'],reason:'密码学与后量子安全议题'},
  {words:['solana',' sol '],assets:['SOL','COIN'],reason:'Solana生态关联'}
 ];
+const eventRules=[
+ {id:'merger',words:['merger','merge','acquisition','acquire','business combination','合并','并购','收购'],label:'潜在合并/并购事件',watch:'换股比例与估值、交易结构、双方董事会及股东批准、监管审查',business:'业务协同观察：AI算力与模型、机器人、汽车、航天及卫星通信'},
+ {id:'partnership',words:['joint venture','strategic partnership','合作协议','合资','战略合作'],label:'合作/合资事件',watch:'合作范围、投资金额、收入贡献与落地时间',business:'重点观察合作业务的订单、资本开支和商业化进度'}
+];
 const positiveWords=['beats estimates','beat expectations','raises guidance','upgrade','approval','approved','inflow','record high','surge','rally','增长','超预期','批准','获批','流入','上涨','突破'];
 const negativeWords=['misses estimates','missed expectations','cuts guidance','downgrade','lawsuit','ban','hack','exploit','outflow','selloff','decline','下调','不及预期','诉讼','禁令','黑客','漏洞','流出','下跌','暴跌'];
 function analyze(n){
@@ -114,10 +118,11 @@ function analyze(n){
  const hot=found.reduce((v,x)=>v+x.score,0)>=2||found.some(x=>x.hot===1);
  const related=[];
  assetRules.forEach(r=>{if(r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
+ const event=eventRules.find(r=>r.words.some(w=>t.includes(w)));
  const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
  const direction=pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认';
  const impact=hot?'较高关注':found.length?'中等关注':'一般关注';
- return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,direction,impact};
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,event,direction,impact};
 }
 const cardCache=new Map();
 function publishedTimestamp(value){
@@ -156,7 +161,8 @@ function render(){
   const insight=document.createElement('p');insight.className='desc';
   const directText=n.symbols.length?'直接提及：'+n.symbols.join('、')+'。':'未识别到明确股票/币种代码。';
   const relatedText=n.related.length?'间接关联上市资产：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到有明确传导逻辑的其他上市资产。';
-   insight.textContent='快速研判：'+directText+relatedText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
+   const eventText=n.event?' 事件识别：'+n.event.label+'。后续关键变量：'+n.event.watch+'。'+n.event.business+'。':'';
+   insight.textContent='快速研判：'+directText+relatedText+eventText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
   card.replaceChildren(meta,a,p,insight);frag.append(card);
  });
  for(const key of cardCache.keys())if(!keep.has(key))cardCache.delete(key);
