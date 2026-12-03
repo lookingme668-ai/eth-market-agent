@@ -31,7 +31,7 @@
  <select id="category"><option value="all">全部事件</option><option value="earnings">财报与业绩</option><option value="ai">AI 与半导体</option><option value="regulation">监管与政策</option><option value="crypto">加密生态</option><option value="security">安全与量子</option><option value="macro">宏观经济</option></select>
 </div>
 <div class="layout">
- <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。关联资产和影响提示由本地关键词规则生成，区分直接提及与间接关联；新闻标题及摘要保留来源原文，分析提示为简体中文，仅供快速筛选，不能替代事实核验。</div></main>
+ <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。关联资产仅在出现较明确的业务/行业线索时提示；无法建立传导逻辑时不强行匹配。事件性质、宏观对比和安全风险均为规则辅助，必须核对原始公告、实际数据、市场预期及独立技术验证。</div></main>
  <aside class="panel side">
   <h2>覆盖范围</h2>
   <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
@@ -41,7 +41,7 @@
   <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
  </aside>
 </div>
-<div class="foot">数据来自公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。新闻标题和摘要保留来源原文（可能为英文），页面操作界面及分析提示使用简体中文。免费服务可能限流或暂时不可用。宏观数据方向提示仅在新闻明确出现高于/低于预期、偏热/降温等措辞时触发；若新闻未给出实际值与预期值，页面会标记待确认。关联资产与影响方向为本地关键词规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
+<div class="foot">数据来自公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。新闻标题和摘要保留来源原文（可能为英文），页面操作界面及分析提示使用简体中文。免费服务可能限流或暂时不可用。宏观数据方向提示会区分新闻是否明确比较预期；页面不会凭空补造实际值或市场共识，仍需核对官方发布。安全风险分级仅根据新闻文本中的措辞作初筛，不代表技术审计或独立验证。资产关联、事件识别与影响方向为本地关键词规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
 </div>
 <script>
 (function(){
@@ -96,25 +96,26 @@ const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','SPCX','GOOGL','GOOG','AM
 };
 let items=[],market='all',loading=false,lastFetchAt=0;
 const assetRules=[
- {words:['nvidia','gpu','semiconductor','chip export','chipmaker','artificial intelligence',' ai '],assets:['NVDA','AMD','AVGO','TSM','ARM'],reason:'AI与半导体产业链'},
+ {words:['nvidia','nvda','gpu supply','gpu shipment','chipmaker','semiconductor manufacturing','chip export','advanced chip','ai accelerator','hbm memory'],assets:['NVDA','AMD','AVGO','TSM','ARM'],reason:'半导体供需与供应链传导'},
+ {words:['ai shopping agent','ai agent purchases','shopping agents','ai chatbot','large language model adoption'],assets:[],reason:'AI应用趋势；尚无足够证据映射到特定上市公司'},
  {words:['bitcoin',' btc ','spot bitcoin etf','bitcoin etf'],assets:['BTC','COIN','MSTR'],reason:'比特币及相关上市公司'},
  {words:['ethereum',' ether ',' eth ','ethereum etf'],assets:['ETH','COIN'],reason:'以太坊生态及相关上市公司'},
  {words:['sec ','sec.','crypto regulation','digital asset regulation','stablecoin bill'],assets:['BTC','ETH','COIN'],reason:'数字资产监管传导'},
  {words:['federal reserve','fed ','interest rate','inflation','cpi','pce','bond yield','treasury yield'],assets:['BTC','ETH','NVDA','QQQ'],reason:'利率与风险偏好传导'},
- {words:['quantum','post-quantum','cryptographic security'],assets:['BTC','ETH','ZEC'],reason:'密码学与后量子安全议题'},
+ {words:['quantum','post-quantum','cryptographic security','cryptography','encryption','rsa-2048','rsa 2048','elliptic curve','lattice cryptography'],assets:['BTC','ETH','ZEC'],reason:'密码学与后量子安全议题'},
  {words:['solana',' sol '],assets:['SOL','COIN'],reason:'Solana生态关联'}
 ];
 const eventRules=[
  {id:'merger',words:['merger','merge','acquisition','acquire','business combination','合并','并购','收购'],label:'潜在合并/并购事件',watch:'换股比例与估值、交易结构、双方董事会及股东批准、监管审查',business:'业务协同观察：AI算力与模型、机器人、汽车、航天及卫星通信'},
  {id:'partnership',words:['joint venture','strategic partnership','合作协议','合资','战略合作'],label:'合作/合资事件',watch:'合作范围、投资金额、收入贡献与落地时间',business:'重点观察合作业务的订单、资本开支和商业化进度'}
 ];
-const positiveWords=['beats estimates','beat expectations','raises guidance','upgrade','approval','approved','inflow','record high','surge','rally','增长','超预期','批准','获批','流入','上涨','突破'];
+const positiveWords=['beats estimates','beat expectations','raises guidance','upgrade','approval','approved','inflow','record high','增长','超预期','批准','获批','流入'];
 const negativeWords=['misses estimates','missed expectations','cuts guidance','downgrade','lawsuit','ban','hack','exploit','outflow','selloff','decline','下调','不及预期','诉讼','禁令','黑客','漏洞','流出','下跌','暴跌'];
 function macroAssessment(t){
- const hasMacro=/\\b(cpi|pce|inflation|nonfarm payrolls|payrolls|jobs report|unemployment|gdp|retail sales|ism|pmi|fomc|federal reserve|fed)\\b/.test(t);
+ const hasMacro=/\b(cpi|pce|inflation|nonfarm payrolls|payrolls|jobs report|unemployment|gdp|retail sales|ism|pmi|fomc|federal reserve|fed)\b/.test(t);
  if(!hasMacro)return null;
- const stronger=/hotter than expected|higher than expected|above forecast|above expectations|beats? (?:the )?forecast|stronger than expected|accelerat(?:es|ed|ing)|rose more than expected|increased more than expected/.test(t);
- const softer=/cooler than expected|lower than expected|below forecast|below expectations|miss(?:es|ed)? (?:the )?forecast|weaker than expected|slower than expected|fell more than expected|declined more than expected/.test(t);
+ const stronger=/hotter than expected|higher than expected|above forecast|above expectations|beats? (?:the )?forecast|stronger than expected|accelerat(?:es|ed|ing)|rose more than expected|increased more than expected|高于预期|超出预期|强于预期|高于市场预期/.test(t);
+ const softer=/cooler than expected|lower than expected|below forecast|below expectations|miss(?:es|ed)? (?:the )?forecast|weaker than expected|slower than expected|fell more than expected|declined more than expected|低于预期|不及预期|弱于预期|低于市场预期/.test(t);
  const inflation=/cpi|pce|inflation/.test(t), labor=/payroll|jobs report|unemployment/.test(t);
  let direction='数据影响待确认',logic='先核对实际值、市场预期、前值及修正值，再判断美联储政策路径';
  if(stronger&&!softer){
@@ -130,7 +131,30 @@ function macroAssessment(t){
   direction='偏鸽派：通常利好债券价格，可能支持成长股与BTC，但需排除衰退风险';
   logic='关注降息幅度、后续指引及市场此前是否已充分定价';
  }
- return {direction,logic};
+ const actualMention=/actual(?:ly)?|came in at|reported at|实际值|公布值/.test(t);
+ const expectationMention=/expected|forecast|consensus|预期|市场预测/.test(t);
+ const comparison=stronger?'高于预期':softer?'低于预期':(actualMention&&expectationMention?'包含实际值与预期线索，需核对具体数字':'新闻未提供可可靠比较的实际值与市场预期');
+ return {direction,logic,comparison};
+}
+function securityAssessment(t){
+ const security=/quantum|post-quantum|cryptograph|encryption|rsa-2048|rsa 2048|elliptic curve|lattice|密码学|加密算法|后量子|量子计算/.test(t);
+ if(!security)return null;
+ const confirmed=/broken rsa|rsa.{0,20}cracked|successfully decrypted|private key recovered|实际破解|成功破解|私钥被恢复/.test(t);
+ const denial=/no immediate threat|not threatened|not at risk|not broken|no evidence|theoretical|not yet capable|尚未破解|没有证据|理论风险|暂无现实威胁|未构成现实威胁/.test(t);
+ const migration=/post.quantum migration|quantum resistant|quantum.safe|迁移到后量子|抗量子/.test(t);
+ let level='观察',maturity='研究/讨论阶段',status='新闻文本未证明现有主流加密已被实际破解';
+ if(confirmed){level='严重（待核实）';maturity='报道声称出现实际破解结果，必须独立验证';status='检测到实际破解相关措辞，优先核对原始论文、技术细节和独立复现';}
+ else if(denial){level='短期低、长期持续关注';maturity='理论风险或尚未具备现实攻击能力';status='报道包含否定现实威胁或强调理论性的措辞';}
+ else if(migration){level='长期战略关注';maturity='防御迁移/标准部署';status='重点是迁移准备，不等于当前加密已失效';}
+ return {level,maturity,status};
+}
+function eventAssessment(t){
+ if(/merger|merge|acquisition|acquire|business combination|合并|并购|收购/.test(t))return {kind:'并购/合并报道',certainty:/sources say|people familiar|消息人士|据知情人士/.test(t)?'媒体消息/匿名来源，尚待确认':'需核对公司公告及监管文件'};
+ if(/files? for bankruptcy|bankruptcy|chapter 11|破产申请/.test(t))return {kind:'破产/重组',certainty:'核对法院文件、债务安排及公司公告'};
+ if(/investigation|probe|lawsuit|sued|监管调查|诉讼/.test(t))return {kind:'调查/诉讼',certainty:'核对监管机构或法院原始文件及案件阶段'};
+ if(/raises? capital|funding round|融资|募资/.test(t))return {kind:'融资/资本动作',certainty:'融资不等于并购；核对金额、估值、投资方和融资阶段'};
+ if(/partnership|joint venture|strategic collaboration|合作协议|合资|战略合作/.test(t))return {kind:'合作/合资',certainty:'核对合同范围、金额、期限和实际商业化进度'};
+ return null;
 }
 function analyze(n){
  const t=(' '+n.title+' '+n.description+' ').toLowerCase();
@@ -142,13 +166,13 @@ function analyze(n){
  const type=macro?'macro':isCrypto?'crypto':'stock';
  const hot=found.reduce((v,x)=>v+x.score,0)>=2||found.some(x=>x.hot===1);
  const related=[];
- assetRules.forEach(r=>{if(r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
- const event=eventRules.find(r=>r.words.some(w=>t.includes(w)));
+ assetRules.forEach(r=>{if(r.assets.length&&r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
+ const event=eventAssessment(t);
  const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
- const macroView=macroAssessment(t);
+ const macroView=macroAssessment(t),securityView=securityAssessment(t);
  const direction=macroView?macroView.direction:(pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认');
  const impact=hot?'较高关注':found.length?'中等关注':'一般关注';
- return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,event,direction,impact,macroView};
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,event,direction,impact,macroView,securityView};
 }
 const cardCache=new Map();
 function publishedTimestamp(value){
@@ -188,8 +212,10 @@ function render(){
   const directText=n.symbols.length?'直接提及：'+n.symbols.join('、')+'。':'未识别到明确股票/币种代码。';
   const relatedText=n.related.length?'间接关联上市资产：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到有明确传导逻辑的其他上市资产。';
    const eventText=n.event?' 事件识别：'+n.event.label+'。后续关键变量：'+n.event.watch+'。'+n.event.business+'。':'';
-   const macroText=n.macroView?' 宏观传导：'+n.macroView.logic+'。':'';
-   insight.textContent='快速研判：'+directText+relatedText+eventText+macroText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
+   const macroText=n.macroView?' 宏观对比：'+n.macroView.comparison+'。传导逻辑：'+n.macroView.logic+'。':'';
+   const securityText=n.securityView?' 安全风险：'+n.securityView.level+'；技术成熟度：'+n.securityView.maturity+'；核验提示：'+n.securityView.status+'。':'';
+   const eventCertainty=n.event?' 事件性质：'+n.event.kind+'；证据状态：'+n.event.certainty+'。':'';
+   insight.textContent='快速研判：'+directText+relatedText+eventCertainty+eventText+macroText+securityText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
   card.replaceChildren(meta,a,p,insight);frag.append(card);
  });
  for(const key of cardCache.keys())if(!keep.has(key))cardCache.delete(key);
