@@ -36,11 +36,12 @@
   <h2>覆盖范围</h2>
   <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
   <div class="sideblock"><b>加密资产</b><p>BTC、ETH、SOL、XRP、ZEC、ALGO，以及 ETF、资金流、协议升级、DeFi、稳定币和链上安全。</p></div>
-  <div class="sideblock"><b>宏观与政策</b><p>美联储、利率、通胀、就业、SEC、国会立法与全球监管政策。</p></div>
+  <div class="sideblock"><b>宏观与政策</b><p>美国CPI、PCE通胀、非农就业、失业率、GDP、零售销售、ISM制造业/服务业PMI、美联储利率决议及政策讲话。</p></div>
+  <div class="sideblock"><b>宏观数据解读</b><p>比较实际值与市场预期，并结合前值、修正值及数据分项，提示对美联储政策、美元、美债收益率、纳指、黄金与BTC的可能影响。单项数据不直接等同于买卖信号。</p></div>
   <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
  </aside>
 </div>
-<div class="foot">数据来自公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。新闻标题和摘要保留来源原文（可能为英文），页面操作界面及分析提示使用简体中文。免费服务可能限流或暂时不可用。关联资产与影响方向为本地关键词规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
+<div class="foot">数据来自公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。新闻标题和摘要保留来源原文（可能为英文），页面操作界面及分析提示使用简体中文。免费服务可能限流或暂时不可用。宏观数据方向提示仅在新闻明确出现高于/低于预期、偏热/降温等措辞时触发；若新闻未给出实际值与预期值，页面会标记待确认。关联资产与影响方向为本地关键词规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
 </div>
 <script>
 (function(){
@@ -50,6 +51,7 @@ const feeds=[
  {name:'CNBC科技',url:'https://www.cnbc.com/id/19854910/device/rss/rss.html',market:'stock'},
  {name:'路透社·市场',url:'https://news.google.com/rss/search?q=site%3Areuters.com%2Fmarkets+OR+site%3Areuters.com%2Fbusiness&hl=en-US&gl=US&ceid=US:en',market:'stock'},
  {name:'SEC官方公告',url:'https://www.sec.gov/rss/news/press.xml',market:'stock'},
+ {name:'美国经济数据',url:'https://news.google.com/rss/search?q=(US+CPI+OR+PCE+inflation+OR+US+jobs+report+OR+nonfarm+payrolls+OR+unemployment+OR+US+GDP+OR+retail+sales+OR+ISM+PMI+OR+FOMC+OR+Federal+Reserve)+when%3A7d&hl=en-US&gl=US&ceid=US:en',market:'macro'},
  {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/',market:'crypto'},
  {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'},
  {name:'The Block',url:'https://www.theblock.co/rss.xml',market:'crypto'},
@@ -107,6 +109,28 @@ const eventRules=[
 ];
 const positiveWords=['beats estimates','beat expectations','raises guidance','upgrade','approval','approved','inflow','record high','surge','rally','增长','超预期','批准','获批','流入','上涨','突破'];
 const negativeWords=['misses estimates','missed expectations','cuts guidance','downgrade','lawsuit','ban','hack','exploit','outflow','selloff','decline','下调','不及预期','诉讼','禁令','黑客','漏洞','流出','下跌','暴跌'];
+function macroAssessment(t){
+ const hasMacro=/\\b(cpi|pce|inflation|nonfarm payrolls|payrolls|jobs report|unemployment|gdp|retail sales|ism|pmi|fomc|federal reserve|fed)\\b/.test(t);
+ if(!hasMacro)return null;
+ const stronger=/hotter than expected|higher than expected|above forecast|above expectations|beats? (?:the )?forecast|stronger than expected|accelerat(?:es|ed|ing)|rose more than expected|increased more than expected/.test(t);
+ const softer=/cooler than expected|lower than expected|below forecast|below expectations|miss(?:es|ed)? (?:the )?forecast|weaker than expected|slower than expected|fell more than expected|declined more than expected/.test(t);
+ const inflation=/cpi|pce|inflation/.test(t), labor=/payroll|jobs report|unemployment/.test(t);
+ let direction='数据影响待确认',logic='先核对实际值、市场预期、前值及修正值，再判断美联储政策路径';
+ if(stronger&&!softer){
+  direction=inflation?'通胀偏热：短线通常偏空美债价格、偏多收益率和美元；对纳指及BTC可能构成压力':'经济/就业偏强：可能降低降息预期、推高收益率；对成长股与BTC的短线影响偏谨慎';
+  logic=inflation?'若通胀持续高于预期，市场可能下调降息押注；若增长仍稳健，风险资产反应需结合收益率':'强劲数据可能推迟降息，但若市场解读为经济韧性，也可能支撑企业盈利预期';
+ }else if(softer&&!stronger){
+  direction=inflation?'通胀降温：通常有利于降息预期，对美债价格偏正面；对纳指与BTC可能偏利多':'经济/就业偏弱：可能增加降息预期，但若引发衰退担忧，也可能压制风险资产';
+  logic=inflation?'需确认核心通胀、服务通胀及连续趋势，单月降温不代表通胀问题结束':'需区分温和降温与经济急剧恶化，后者可能触发避险情绪';
+ }else if(/raises? rates|rate hike|hawkish|维持高利率|加息/.test(t)){
+  direction='偏鹰派：通常对收益率和美元偏正面，对成长股与BTC偏谨慎';
+  logic='关注政策声明、点阵图及主席记者会，市场反应取决于是否超出预期';
+ }else if(/rate cut|cuts? rates|dovish|降息/.test(t)){
+  direction='偏鸽派：通常利好债券价格，可能支持成长股与BTC，但需排除衰退风险';
+  logic='关注降息幅度、后续指引及市场此前是否已充分定价';
+ }
+ return {direction,logic};
+}
 function analyze(n){
  const t=(' '+n.title+' '+n.description+' ').toLowerCase();
  const found=rules.map(r=>({...r,score:r.words.reduce((v,w)=>v+(t.includes(w)?1:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score);
@@ -120,9 +144,10 @@ function analyze(n){
  assetRules.forEach(r=>{if(r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
  const event=eventRules.find(r=>r.words.some(w=>t.includes(w)));
  const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
- const direction=pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认';
+ const macroView=macroAssessment(t);
+ const direction=macroView?macroView.direction:(pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认');
  const impact=hot?'较高关注':found.length?'中等关注':'一般关注';
- return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,event,direction,impact};
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,event,direction,impact,macroView};
 }
 const cardCache=new Map();
 function publishedTimestamp(value){
@@ -162,7 +187,8 @@ function render(){
   const directText=n.symbols.length?'直接提及：'+n.symbols.join('、')+'。':'未识别到明确股票/币种代码。';
   const relatedText=n.related.length?'间接关联上市资产：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到有明确传导逻辑的其他上市资产。';
    const eventText=n.event?' 事件识别：'+n.event.label+'。后续关键变量：'+n.event.watch+'。'+n.event.business+'。':'';
-   insight.textContent='快速研判：'+directText+relatedText+eventText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
+   const macroText=n.macroView?' 宏观传导：'+n.macroView.logic+'。':'';
+   insight.textContent='快速研判：'+directText+relatedText+eventText+macroText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
   card.replaceChildren(meta,a,p,insight);frag.append(card);
  });
  for(const key of cardCache.keys())if(!keep.has(key))cardCache.delete(key);
