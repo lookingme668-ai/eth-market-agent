@@ -16,7 +16,7 @@
 <body>
 <div class="wrap">
 <header class="top">
- <div><div class="eyebrow">MARKET INTELLIGENCE · STOCKS & DIGITAL ASSETS</div><h1 class="title">股票与加密市场雷达</h1><div class="sub">把美股、加密资产与宏观政策新闻放在同一个视图中。先看来源，再看事件，最后观察市场是否确认。</div></div>
+ <div><div class="eyebrow">市场情报 · 美股与数字资产</div><h1 class="title">股票与加密市场雷达</h1><div class="sub">集中查看美股、加密资产与宏观政策新闻。先核对新闻来源，再识别事件及其可能影响。</div></div>
  <div class="actions"><a class="back" href="./">← 返回 ETH/BTC 行情分析台</a><button id="refresh">刷新新闻</button></div>
 </header>
 <div class="statusbar"><span><i class="dot" id="dot"></i><span id="status">正在连接公开新闻源…</span></span><span id="updated"></span><span id="autoRefresh">自动刷新：每2分钟（页面打开期间）</span></div>
@@ -31,7 +31,7 @@
  <select id="category"><option value="all">全部事件</option><option value="earnings">财报与业绩</option><option value="ai">AI 与半导体</option><option value="regulation">监管与政策</option><option value="crypto">加密生态</option><option value="security">安全与量子</option><option value="macro">宏观经济</option></select>
 </div>
 <div class="layout">
- <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。关联资产和影响提示由本地关键词规则生成，区分直接提及与间接关联；仅供快速筛选，不能替代事实核验。</div></main>
+ <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。关联资产和影响提示由本地关键词规则生成，区分直接提及与间接关联；新闻标题及摘要保留来源原文，分析提示为简体中文，仅供快速筛选，不能替代事实核验。</div></main>
  <aside class="panel side">
   <h2>覆盖范围</h2>
   <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
@@ -40,16 +40,16 @@
   <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
  </aside>
 </div>
-<div class="foot">数据来源为公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。免费服务可能限流或暂时不可用。关联资产与影响方向为本地规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
+<div class="foot">数据来自公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。新闻标题和摘要保留来源原文（可能为英文），页面操作界面及分析提示使用简体中文。免费服务可能限流或暂时不可用。关联资产与影响方向为本地关键词规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
 </div>
 <script>
 (function(){
 'use strict';
 const feeds=[
- {name:'CNBC Markets',url:'https://www.cnbc.com/id/100003114/device/rss/rss.html',market:'stock'},
- {name:'CNBC Technology',url:'https://www.cnbc.com/id/19854910/device/rss/rss.html',market:'stock'},
- {name:'Reuters · Markets',url:'https://news.google.com/rss/search?q=site%3Areuters.com%2Fmarkets+OR+site%3Areuters.com%2Fbusiness&hl=en-US&gl=US&ceid=US:en',market:'stock'},
- {name:'SEC · Official Releases',url:'https://www.sec.gov/rss/news/press.xml',market:'stock'},
+ {name:'CNBC市场',url:'https://www.cnbc.com/id/100003114/device/rss/rss.html',market:'stock'},
+ {name:'CNBC科技',url:'https://www.cnbc.com/id/19854910/device/rss/rss.html',market:'stock'},
+ {name:'路透社·市场',url:'https://news.google.com/rss/search?q=site%3Areuters.com%2Fmarkets+OR+site%3Areuters.com%2Fbusiness&hl=en-US&gl=US&ceid=US:en',market:'stock'},
+ {name:'SEC官方公告',url:'https://www.sec.gov/rss/news/press.xml',market:'stock'},
  {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/',market:'crypto'},
  {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'},
  {name:'The Block',url:'https://www.theblock.co/rss.xml',market:'crypto'},
@@ -112,7 +112,7 @@ function render(){
   tag(n.topic);tag(n.source);if(n.hot)tag('高关注','tag hot');
   if(n.symbols.length)tag('直接提及：'+n.symbols.slice(0,5).join(' · '));
   if(n.related.length)tag('关联：'+n.related.slice(0,6).map(x=>x.symbol).join(' · '));
-  const dt=document.createElement('span');dt.className='tag';dt.textContent=n.date?new Date(n.date).toLocaleString():'时间未知';meta.append(dt);
+  const dt=document.createElement('span');dt.className='tag';dt.textContent=n.date?new Date(n.date).toLocaleString('zh-CN',{hour12:false}):'时间未知';meta.append(dt);
   const a=document.createElement('a');a.href=n.link||'#';a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title||'未命名新闻';
   const p=document.createElement('p');p.className='desc';p.textContent=n.description.slice(0,320)+(n.description.length>320?'…':'');
   const insight=document.createElement('p');insight.className='desc';
