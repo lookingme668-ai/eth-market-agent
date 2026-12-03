@@ -19,7 +19,7 @@
  <div><div class="eyebrow">MARKET INTELLIGENCE · STOCKS & DIGITAL ASSETS</div><h1 class="title">股票与加密市场雷达</h1><div class="sub">把美股、加密资产与宏观政策新闻放在同一个视图中。先看来源，再看事件，最后观察市场是否确认。</div></div>
  <div class="actions"><a class="back" href="./">← 返回 ETH/BTC 行情分析台</a><button id="refresh">刷新新闻</button></div>
 </header>
-<div class="statusbar"><span><i class="dot" id="dot"></i><span id="status">正在连接公开新闻源…</span></span><span id="updated"></span></div>
+<div class="statusbar"><span><i class="dot" id="dot"></i><span id="status">正在连接公开新闻源…</span></span><span id="updated"></span><span id="autoRefresh">自动刷新：每2分钟（页面打开期间）</span></div>
 <section class="metrics">
  <div class="metric"><small>当前收录新闻</small><strong id="count">—</strong></div>
  <div class="metric"><small>高关注事件</small><strong id="high">—</strong></div>
@@ -31,7 +31,7 @@
  <select id="category"><option value="all">全部事件</option><option value="earnings">财报与业绩</option><option value="ai">AI 与半导体</option><option value="regulation">监管与政策</option><option value="crypto">加密生态</option><option value="security">安全与量子</option><option value="macro">宏观经济</option></select>
 </div>
 <div class="layout">
- <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。高关注标签由本地关键词规则评估，不代表确定的价格方向或投资建议。</div></main>
+ <main class="panel"><h2>最新市场事件</h2><div class="newslist" id="news"><div class="empty">正在读取新闻…</div></div><div class="foot">新闻按发布时间排序。关联资产和影响提示由本地关键词规则生成，区分直接提及与间接关联；仅供快速筛选，不能替代事实核验。</div></main>
  <aside class="panel side">
   <h2>覆盖范围</h2>
   <div class="sideblock"><b>美股 · NYSE / NASDAQ</b><p>大型科技、半导体、AI、金融、能源、财报、IPO 与公司公告。示例关注代码：NVDA、AMD、ARM、AAPL、MSFT、TSLA、GOOGL、AMZN。</p></div>
@@ -40,7 +40,7 @@
   <div class="sideblock"><b>分析原则</b><p>新闻热度不等于价格方向。重点核对原始来源、事件实质、受影响资产，以及成交量和价格是否确认。</p></div>
  </aside>
 </div>
-<div class="foot">数据来源为公开 RSS 新闻源，经第三方 RSS 转换服务读取。免费服务可能限流或暂时不可用；本页面不保证实时或完整。当前版本使用本地规则分类，不调用大模型、不自动交易，也不构成投资建议。</div>
+<div class="foot">数据来源为公开 RSS 新闻源，经第三方 RSS 转换服务读取。页面打开且处于前台时每2分钟自动检查一次，也可手动刷新；页面关闭或处于后台时不保证持续抓取。免费服务可能限流或暂时不可用。关联资产与影响方向为本地规则推断，不调用大模型、不自动交易，也不构成投资建议。</div>
 </div>
 <script>
 (function(){
@@ -66,7 +66,18 @@ const rules=[
  {id:'crypto',name:'加密生态',words:['bitcoin','btc','ethereum','ether','crypto','blockchain','stablecoin','etf','defi','token','solana','zcash','algorand'],hot:1}
 ];
 const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','GOOGL','GOOG','AMZN','META','AVGO','TSM','PLTR','COIN','MSTR','BTC','ETH','SOL','XRP','ZEC','ALGO','LINK','DOGE'];
-let items=[],market='all';
+let items=[],market='all',loading=false,lastFetchAt=0;
+const assetRules=[
+ {words:['nvidia','gpu','semiconductor','chip export','chipmaker','artificial intelligence',' ai '],assets:['NVDA','AMD','AVGO','TSM','ARM'],reason:'AI与半导体产业链'},
+ {words:['bitcoin',' btc ','spot bitcoin etf','bitcoin etf'],assets:['BTC','COIN','MSTR'],reason:'比特币及相关上市公司'},
+ {words:['ethereum',' ether ',' eth ','ethereum etf'],assets:['ETH','COIN'],reason:'以太坊生态及相关上市公司'},
+ {words:['sec ','sec.','crypto regulation','digital asset regulation','stablecoin bill'],assets:['BTC','ETH','COIN'],reason:'数字资产监管传导'},
+ {words:['federal reserve','fed ','interest rate','inflation','cpi','pce','bond yield','treasury yield'],assets:['BTC','ETH','NVDA','QQQ'],reason:'利率与风险偏好传导'},
+ {words:['quantum','post-quantum','cryptographic security'],assets:['BTC','ETH','ZEC'],reason:'密码学与后量子安全议题'},
+ {words:['solana',' sol '],assets:['SOL','COIN'],reason:'Solana生态关联'}
+];
+const positiveWords=['beats estimates','beat expectations','raises guidance','upgrade','approval','approved','inflow','record high','surge','rally','增长','超预期','批准','获批','流入','上涨','突破'];
+const negativeWords=['misses estimates','missed expectations','cuts guidance','downgrade','lawsuit','ban','hack','exploit','outflow','selloff','decline','下调','不及预期','诉讼','禁令','黑客','漏洞','流出','下跌','暴跌'];
 function analyze(n){
  const t=(' '+n.title+' '+n.description+' ').toLowerCase();
  const found=rules.map(r=>({...r,score:r.words.reduce((v,w)=>v+(t.includes(w)?1:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score);
@@ -76,42 +87,74 @@ function analyze(n){
  const macro=found.some(x=>x.id==='macro')&&!isCrypto;
  const type=macro?'macro':isCrypto?'crypto':'stock';
  const hot=found.reduce((v,x)=>v+x.score,0)>=2||found.some(x=>x.hot===1);
- return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct};
+ const related=[];
+ assetRules.forEach(r=>{if(r.words.some(w=>t.includes(w)))r.assets.forEach(s=>{if(!direct.includes(s)&&!related.some(x=>x.symbol===s))related.push({symbol:s,reason:r.reason});});});
+ const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
+ const direction=pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认';
+ const impact=hot?'较高关注':found.length?'中等关注':'一般关注';
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,direction,impact};
 }
+const cardCache=new Map();
 function render(){
  const q=$('search').value.trim().toLowerCase(),cat=$('category').value;
- const rows=items.filter(n=>(market==='all'||n.type===market)&&(cat==='all'||n.category===cat)&&(!q||(n.title+' '+n.description+' '+n.symbols.join(' ')).toLowerCase().includes(q)));
+ const rows=items.filter(n=>(market==='all'||n.type===market)&&(cat==='all'||n.category===cat)&&(!q||(n.title+' '+n.description+' '+n.symbols.join(' ')+' '+n.related.map(x=>x.symbol).join(' ')).toLowerCase().includes(q)));
  $('count').textContent=items.length;$('high').textContent=items.filter(x=>x.hot).length;$('sources').textContent=new Set(items.map(x=>x.source)).size;
- const box=$('news');box.replaceChildren();
- if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=items.length?'没有符合条件的新闻。':'暂时没有获取到新闻，请检查网络或稍后重试。';box.append(e);return;}
+ const box=$('news');
+ if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=items.length?'没有符合条件的新闻。':'暂时没有获取到新闻，请检查网络或稍后重试。';box.replaceChildren(e);return;}
+ const keep=new Set(),frag=document.createDocumentFragment();
  rows.slice(0,50).forEach(n=>{
-  const card=document.createElement('article');card.className='item';
+  const key=n.link||n.source+'|'+n.title;keep.add(key);
+  let card=cardCache.get(key);
+  if(!card){card=document.createElement('article');card.className='item';cardCache.set(key,card);}
   const meta=document.createElement('div');meta.className='meta';
   const tag=(txt,cls='tag')=>{const s=document.createElement('span');s.className=cls;s.textContent=txt;meta.append(s);};
   tag(n.type==='stock'?'美股':n.type==='crypto'?'加密资产':'宏观政策',n.type==='stock'?'tag stock':n.type==='crypto'?'tag crypto':'tag');
-  tag(n.topic);tag(n.source);if(n.hot)tag('高关注','tag hot');if(n.symbols.length)tag(n.symbols.slice(0,5).join(' · '));
+  tag(n.topic);tag(n.source);if(n.hot)tag('高关注','tag hot');
+  if(n.symbols.length)tag('直接提及：'+n.symbols.slice(0,5).join(' · '));
+  if(n.related.length)tag('关联：'+n.related.slice(0,6).map(x=>x.symbol).join(' · '));
   const dt=document.createElement('span');dt.className='tag';dt.textContent=n.date?new Date(n.date).toLocaleString():'时间未知';meta.append(dt);
   const a=document.createElement('a');a.href=n.link||'#';a.target='_blank';a.rel='noopener noreferrer';a.textContent=n.title||'未命名新闻';
   const p=document.createElement('p');p.className='desc';p.textContent=n.description.slice(0,320)+(n.description.length>320?'…':'');
-  card.append(meta,a,p);box.append(card);
+  const insight=document.createElement('p');insight.className='desc';
+  const directText=n.symbols.length?'直接提及：'+n.symbols.join('、')+'。':'未识别到明确股票/币种代码。';
+  const relatedText=n.related.length?'间接关联：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到明确的间接关联资产。';
+  insight.textContent='快速研判：'+directText+relatedText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
+  card.replaceChildren(meta,a,p,insight);frag.append(card);
  });
+ for(const key of cardCache.keys())if(!keep.has(key))cardCache.delete(key);
+ box.replaceChildren(frag);
 }
 async function load(){
- const b=$('refresh');b.disabled=true;$('status').textContent='正在读取公开 RSS 新闻源…';$('dot').className='dot';
- const results=await Promise.allSettled(feeds.map(async f=>{
-  const u='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f.url);
-  const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(f.name+' HTTP '+r.status);
-  const d=await r.json();if(d.status!=='ok'||!Array.isArray(d.items))throw Error(f.name+' feed error');
-  return d.items.map(x=>({title:clean(x.title),description:clean(x.description||x.content),link:x.link,date:x.pubDate,source:f.name,market:f.market}));
- }));
- const good=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value),failed=results.filter(x=>x.status==='rejected').length;
- const seen=new Set();items=good.filter(x=>{const k=(x.link||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(analyze).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
- $('status').textContent=items.length?'已获取 '+items.length+' 条新闻'+(failed?' · '+failed+' 个来源暂不可用':' · 全部来源连接成功'):'新闻源暂不可用';
- $('dot').className='dot'+(items.length?' ok':'');$('updated').textContent='更新于 '+new Date().toLocaleTimeString();render();b.disabled=false;
+ if(loading)return;
+ loading=true;const b=$('refresh');b.disabled=true;$('status').textContent='正在检查新闻更新…';$('dot').className='dot';
+ try{
+  const results=await Promise.allSettled(feeds.map(async f=>{
+   const u='https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(f.url);
+   const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(f.name+' HTTP '+r.status);
+   const d=await r.json();if(d.status!=='ok'||!Array.isArray(d.items))throw Error(f.name+' feed error');
+   return d.items.map(x=>({title:clean(x.title),description:clean(x.description||x.content),link:x.link,date:x.pubDate,source:f.name,market:f.market}));
+  }));
+  const good=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value),failed=results.filter(x=>x.status==='rejected').length;
+  if(good.length){
+   const seen=new Set();items=good.filter(x=>{const k=(x.link||x.title).toLowerCase();if(seen.has(k))return false;seen.add(k);return true;}).map(analyze).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
+   render();
+  }
+  $('status').textContent=good.length?'已获取 '+items.length+' 条新闻'+(failed?' · '+failed+' 个来源暂不可用':' · 全部来源连接成功'):(items.length?'本轮新闻源暂不可用，保留上次内容':'新闻源暂不可用');
+  $('dot').className='dot'+(items.length?' ok':'');
+  $('updated').textContent=(good.length?'最近检查 ':'最近成功更新 ')+new Date().toLocaleTimeString();
+  lastFetchAt=Date.now();
+ }catch(e){
+  $('status').textContent=items.length?'刷新失败，已保留上次新闻':'连接失败，请稍后重试';
+  $('dot').className='dot';
+ }finally{
+  loading=false;b.disabled=false;
+ }
 }
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{market=b.dataset.market;document.querySelectorAll('[data-market]').forEach(x=>x.classList.toggle('active',x===b));render();}));
 $('search').addEventListener('input',render);$('category').addEventListener('change',render);$('refresh').addEventListener('click',load);
 load();
+setInterval(()=>{if(!document.hidden)load();},120000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastFetchAt>=120000)load();});
 })();
 </script>
 </body></html>
