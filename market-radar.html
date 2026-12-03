@@ -122,9 +122,14 @@ const cardCache=new Map();
 function publishedTimestamp(value){
  if(!value)return null;
  const raw=String(value).trim();
- const hasZone=/(?:Z|[+-]\\d{2}:?\\d{2}|\\b(?:GMT|UTC|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\\b)\\s*$/i.test(raw);
- if(!hasZone)return null;
- const ts=Date.parse(raw);
+ const explicitZone=/(?:Z|[+-]\\d{2}:?\\d{2}|\\b(?:GMT|UTC|EST|EDT|CST|CDT|MST|MDT|PST|PDT)\\b)\\s*$/i.test(raw);
+ let normalized=raw;
+ // rss2json returns common pubDate values as "YYYY-MM-DD HH:mm:ss" without an offset.
+ // Treat this normalized format as UTC, then convert the instant to America/New_York for display.
+ if(!explicitZone && /^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?$/.test(raw)){
+  normalized=raw.replace(' ','T')+'Z';
+ }
+ const ts=Date.parse(normalized);
  return Number.isFinite(ts)?ts:null;
 }
 function render(){
