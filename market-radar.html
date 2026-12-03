@@ -65,15 +65,15 @@ const rules=[
  {id:'macro',name:'宏观经济',words:['federal reserve','fed ','interest rate','inflation','cpi','pce','jobs report','unemployment','bond yield','tariff'],hot:2},
  {id:'crypto',name:'加密生态',words:['bitcoin','btc','ethereum','ether','crypto','blockchain','stablecoin','etf','defi','token','solana','zcash','algorand'],hot:1}
 ];
-const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','SPCX','GOOGL','GOOG','AMZN','META','AVGO','TSM','PLTR','COIN','MSTR','BTC','ETH','SOL','XRP','ZEC','ALGO','LINK','DOGE'];
-const companyAliases={
+const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','GOOGL','GOOG','AMZN','META','AVGO','TSM','PLTR','COIN','MSTR','BTC','ETH','SOL','XRP','ZEC','ALGO','LINK','DOGE'];
+const privateCompanyAliases={SPACEX:['spacex','space x','太空探索技术公司','太空探索技术']};
+ const companyAliases={
  NVDA:['nvidia','英伟达','輝達','英伟达公司','英伟达股票'],
  AMD:['advanced micro devices','advanced micro devices inc','超威半导体','超微半导体','超微'],
  ARM:['arm holdings','arm公司','安谋','安謀','安谋控股'],
  AAPL:['apple inc','苹果公司','蘋果公司'],
  MSFT:['microsoft','微软','微軟'],
  TSLA:['tesla','特斯拉'],
- SPCX:['spacex','space x','太空探索技术公司','太空探索技术'],
  GOOGL:['alphabet','google','谷歌'],
  AMZN:['amazon','亚马逊','亞馬遜'],
  META:['meta platforms','meta公司'],
@@ -117,7 +117,7 @@ function analyze(n){
  const pos=positiveWords.some(w=>t.includes(w)),neg=negativeWords.some(w=>t.includes(w));
  const direction=pos&&!neg?'潜在利好':neg&&!pos?'潜在利空':'方向待确认';
  const impact=hot?'较高关注':found.length?'中等关注':'一般关注';
- return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,direction,impact};
+ return {...n,type,topic:found[0]?.name||'公司与行业动态',category:found[0]?.id||'other',hot,symbols:direct,related,privateEntities,direction,impact};
 }
 const cardCache=new Map();
 function publishedTimestamp(value){
@@ -155,8 +155,9 @@ function render(){
   const p=document.createElement('p');p.className='desc';p.textContent=n.description.slice(0,320)+(n.description.length>320?'…':'');
   const insight=document.createElement('p');insight.className='desc';
   const directText=n.symbols.length?'直接提及：'+n.symbols.join('、')+'。':'未识别到明确股票/币种代码。';
-  const relatedText=n.related.length?'间接关联：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到明确的间接关联资产。';
-  insight.textContent='快速研判：'+directText+relatedText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
+  const relatedText=n.related.length?'间接关联上市资产：'+n.related.slice(0,5).map(x=>x.symbol+'（'+x.reason+'）').join('；')+'。':'暂未匹配到有明确传导逻辑的其他上市资产。';
+  const privateText=n.privateEntities?.length?'；同时提及非上市公司：'+n.privateEntities.join('、')+'（目前没有可直接交易的公开股票代码）':'';
+   insight.textContent='快速研判：'+directText+relatedText+privateText+' 方向：'+n.direction+'；关注度：'+n.impact+'。方向判断仅为关键词提示，需结合原文和行情确认。';
   card.replaceChildren(meta,a,p,insight);frag.append(card);
  });
  for(const key of cardCache.keys())if(!keep.has(key))cardCache.delete(key);
