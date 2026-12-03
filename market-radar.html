@@ -66,6 +66,30 @@ const rules=[
  {id:'crypto',name:'加密生态',words:['bitcoin','btc','ethereum','ether','crypto','blockchain','stablecoin','etf','defi','token','solana','zcash','algorand'],hot:1}
 ];
 const symbols=['NVDA','AMD','ARM','AAPL','MSFT','TSLA','GOOGL','GOOG','AMZN','META','AVGO','TSM','PLTR','COIN','MSTR','BTC','ETH','SOL','XRP','ZEC','ALGO','LINK','DOGE'];
+const companyAliases={
+ NVDA:['nvidia','英伟达','輝達','英伟达公司','英伟达股票'],
+ AMD:['advanced micro devices','advanced micro devices inc','超威半导体','超微半导体','超微'],
+ ARM:['arm holdings','arm公司','安谋','安謀','安谋控股'],
+ AAPL:['apple inc','苹果公司','蘋果公司'],
+ MSFT:['microsoft','微软','微軟'],
+ TSLA:['tesla','特斯拉'],
+ GOOGL:['alphabet','google','谷歌'],
+ AMZN:['amazon','亚马逊','亞馬遜'],
+ META:['meta platforms','meta公司'],
+ AVGO:['broadcom','博通'],
+ TSM:['tsmc','taiwan semiconductor','台积电','台積電'],
+ PLTR:['palantir','帕兰提尔','帕蘭提爾'],
+ COIN:['coinbase','美国最大加密货币交易所coinbase'],
+ MSTR:['strategy inc','microstrategy','微策略'],
+ BTC:['bitcoin','比特币','比特幣'],
+ ETH:['ethereum','以太坊','以太幣'],
+ SOL:['solana','索拉纳','索拉娜'],
+ XRP:['ripple','瑞波币','瑞波幣'],
+ ZEC:['zcash','大零币','大零幣'],
+ ALGO:['algorand','阿尔戈兰','阿爾戈蘭'],
+ LINK:['chainlink'],
+ DOGE:['dogecoin','狗狗币','狗狗幣']
+};
 let items=[],market='all',loading=false,lastFetchAt=0;
 const assetRules=[
  {words:['nvidia','gpu','semiconductor','chip export','chipmaker','artificial intelligence',' ai '],assets:['NVDA','AMD','AVGO','TSM','ARM'],reason:'AI与半导体产业链'},
@@ -81,7 +105,7 @@ const negativeWords=['misses estimates','missed expectations','cuts guidance','d
 function analyze(n){
  const t=(' '+n.title+' '+n.description+' ').toLowerCase();
  const found=rules.map(r=>({...r,score:r.words.reduce((v,w)=>v+(t.includes(w)?1:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score);
- const direct=symbols.filter(s=>new RegExp('(^|[^a-z0-9])'+s.toLowerCase()+'([^a-z0-9]|$)').test(t));
+ const direct=symbols.filter(s=>new RegExp('(^|[^a-z0-9])'+s.toLowerCase()+'([^a-z0-9]|$)').test(t)||(companyAliases[s]||[]).some(alias=>t.includes(alias.toLowerCase())));
  const cryptoWords=['bitcoin','btc','ethereum','ether','crypto','blockchain','solana','zcash','algorand','defi','stablecoin'];
  const isCrypto=n.market==='crypto'||cryptoWords.some(w=>t.includes(w));
  const macro=found.some(x=>x.id==='macro')&&!isCrypto;
