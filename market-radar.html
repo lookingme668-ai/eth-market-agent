@@ -48,8 +48,12 @@
 const feeds=[
  {name:'CNBC Markets',url:'https://www.cnbc.com/id/100003114/device/rss/rss.html',market:'stock'},
  {name:'CNBC Technology',url:'https://www.cnbc.com/id/19854910/device/rss/rss.html',market:'stock'},
+ {name:'Reuters · Markets',url:'https://news.google.com/rss/search?q=site%3Areuters.com%2Fmarkets+OR+site%3Areuters.com%2Fbusiness&hl=en-US&gl=US&ceid=US:en',market:'stock'},
+ {name:'SEC · Official Releases',url:'https://www.sec.gov/rss/news/press.xml',market:'stock'},
  {name:'CoinDesk',url:'https://www.coindesk.com/arc/outboundfeeds/rss/',market:'crypto'},
- {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'}
+ {name:'Cointelegraph',url:'https://cointelegraph.com/rss',market:'crypto'},
+ {name:'The Block',url:'https://www.theblock.co/rss.xml',market:'crypto'},
+ {name:'Decrypt',url:'https://decrypt.co/feed',market:'crypto'}
 ];
 const $=id=>document.getElementById(id);
 const clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&#\d+;/g,' ').replace(/\s+/g,' ').trim();
